@@ -15,6 +15,7 @@ import {
 import { Room, RoomEvent, Track } from "livekit-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keyInput, toViewport, wheelPixels, type Size } from "../lib/coords";
+import { AGENT_WAIT_MS, BUSY_MESSAGE, waitForAgent } from "../lib/agentWait";
 import Turnstile, { type TurnstileHandle } from "./Turnstile";
 
 const SESSION_LIMIT_S = 600;          // matches voice.max_session_s on the agent
@@ -22,7 +23,6 @@ const VIDEO_TRACK = "crm-view";
 const NOW_TOPIC = "cedric.now";
 const CONTROL_TOPIC = "cedric.control";
 const TURN_TOPIC = "cedric.turn";      // agent -> page: whose turn it is
-const VIDEO_TOPIC = "cedric.video";    // agent -> page: state of the CRM video process
 const INPUT_RPC = "cedric.input";      // page -> agent: one click / scroll / key
 const TURN_RPC = "cedric.turn";        // page -> agent: take or hand back the turn
 const DEFAULT_VIEWPORT: Size = { width: 1280, height: 800 };
@@ -31,8 +31,7 @@ type Step = { label: string; state: "done" | "failed" | "waiting" | "in_progress
 type LessonStep = { label: string; state: "done" | "skipped" | "current" | "todo" };
 type Lesson = { title: string; header: string; status: string; step: number; of: number; steps: LessonStep[] };
 type NowPayload = { type: "now"; current: Step | null; steps: Step[]; lesson?: Lesson | null };
-type TurnPayload = { type: "turn"; turn: "cedric" | "visitor"; task: string | null; viewport?: Size; available?: boolean };
-type VideoState = "starting" | "live" | "unavailable" | "off";
+type TurnPayload = { type: "turn"; turn: "cedric" | "visitor"; task: string | null; viewport?: Size };
 
 function fmt(s: number) {
   const m = Math.floor(s / 60).toString().padStart(2, "0");
@@ -94,6 +93,13 @@ export default function VoiceGuide({ needsCode = false, turnstileSiteKey = null 
       if (!res.ok) throw new Error(details.error || `token request failed (${res.status})`);
       await room.connect(details.serverUrl, details.participantToken);
       await Promise.all([room.localParticipant.setMicrophoneEnabled(true), room.startAudio()]);
+      // Both server slots taken: no guide joins. Don't wait forever.
+      if (!(await waitForAgent(room, AGENT_WAIT_MS, RoomEvent.ParticipantConnected))) {
+        room.disconnect();
+        setError(BUSY_MESSAGE);
+        setPhase("idle");
+        return;
+      }
       setStartedAt(Date.now());
       setElapsed(0);
       setPhase("live");
@@ -178,36 +184,11 @@ export default function VoiceGuide({ needsCode = false, turnstileSiteKey = null 
 
 /* ------------------------------------------------------------------ video */
 
-const VIDEO_MESSAGES: Record<VideoState, string> = {
-  starting: "Starting the CRM view…",
-  live: "Starting the CRM view…",
-  unavailable: "The CRM view is unavailable right now. Cedric can still talk you through it.",
-  off: "The CRM view is off for this session.",
-};
-
-/** The CRM video comes from its own participant ("crm-view-<room>"), so match the track by name only. */
-function CrmView({ state }: { state: VideoState }) {
+function CrmView() {
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare], { onlySubscribed: true });
   const crm = tracks.find((t) => t.publication?.trackName === VIDEO_TRACK);
-  if (!crm || state === "unavailable" || state === "off") {
-    return <span className="crm-empty">{VIDEO_MESSAGES[state]}</span>;
-  }
+  if (!crm) return <span className="crm-empty">Waiting for the CRM view…</span>;
   return <VideoTrack trackRef={crm} />;
-}
-
-function useVideoState(): VideoState {
-  const { textStreams } = useTextStream(VIDEO_TOPIC);
-  return useMemo(() => {
-    for (let i = textStreams.length - 1; i >= 0; i--) {
-      try {
-        const p = JSON.parse(textStreams[i].text);
-        if (p?.type === "video" && p.state in VIDEO_MESSAGES) return p.state as VideoState;
-      } catch {
-        /* a stream still arriving */
-      }
-    }
-    return "starting";
-  }, [textStreams]);
 }
 
 function useTurn(): TurnPayload {
@@ -228,14 +209,12 @@ function useTurn(): TurnPayload {
 /** The live CRM: turn bar, the video, and (on the visitor's turn) input capture. */
 function LiveCrm() {
   const turn = useTurn();
-  const video = useVideoState();
   const { agent } = useVoiceAssistant();
   const { localParticipant } = useLocalParticipant();
   const [switching, setSwitching] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mine = turn.turn === "visitor";
-  const canTakeTurn = mine || (turn.available !== false && video === "live");
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -271,14 +250,12 @@ function LiveCrm() {
         <span className={`turn-badge ${mine ? "visitor" : "cedric"}`} aria-live="polite">
           {mine ? `Your turn${turn.task ? `: ${turn.task}` : ""}` : "Cedric's turn"}
         </span>
-        {canTakeTurn && (
-          <button type="button" className="turn-btn" onClick={switchTurn} disabled={switching || !agent}>
-            {mine ? "Give back to Cedric" : "Your turn"}
-          </button>
-        )}
+        <button type="button" className="turn-btn" onClick={switchTurn} disabled={switching || !agent}>
+          {mine ? "Give back to Cedric" : "Your turn"}
+        </button>
       </div>
       <div className={`crm-stage${mine ? " visitor" : ""}`}>
-        <CrmView state={video} />
+        <CrmView />
         {mine && (
           <InputLayer viewport={turn.viewport ?? DEFAULT_VIEWPORT} send={(ev) => rpc(INPUT_RPC, ev)}
                       onMessage={showToast} />

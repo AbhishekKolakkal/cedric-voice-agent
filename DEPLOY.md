@@ -37,7 +37,7 @@ chmod 600 .env.production
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit Cloud project keys |
 | `ANTHROPIC_API_KEY` | Claude |
 | `ASSEMBLYAI_API_KEY` | speech-to-text and text-to-speech |
-| `CEDRIC_VIDEO` | optional; `off` stops the CRM video (no DevTools port, no video process) |
+| `CEDRIC_VIDEO` | optional; `off` stops the CRM video track |
 
 The file is never copied into the image (`.dockerignore`) and must never be committed.
 
@@ -94,31 +94,7 @@ docker image prune -f          # remove the old image
 ```
 
 `--force-recreate` matters with older Compose versions, which can keep the old
-container running after a build. Restarting ends running sessions; check
-`docker compose logs --since 10m agent | grep -c "received job request"` first if
-someone may be using it.
-
-## Measuring a session
-
-The CRM video runs in its own process per session (`app.voice.video_process`),
-next to the agent's job process. While a session runs:
-
-```bash
-# event-loop stalls in the agent's processes (LiveKit's loop monitor)
-docker compose logs --since 30m agent | grep -c "event loop blocked"
-docker compose logs --since 30m agent | grep -o "event loop blocked for [0-9]*ms"
-# CPU per process (agent job, video, chromium, driver, worker) for 3 minutes
-docker compose exec agent python -m app.diag.proc_cpu --seconds 180
-# video fps: one video_stats line every 5 s per session
-docker compose exec agent sh -c 'ls -t logs/*.events.jsonl | head -1 | xargs grep video_stats | tail -5'
-docker compose exec agent sh -c 'ls -t logs/*.events.jsonl | head -1 | xargs grep video_state'
-```
-
-To produce a repeatable session from your own machine (needs the LiveKit keys in
-`.env`), start a second worker with `CEDRIC_AGENT_NAME=cedric-diag` so real
-visitors never reach it, then run
-`.venv/bin/python -m app.diag.test_session --agent-name cedric-diag`. It prints
-the replies plus video frames, fps and the largest gap.
+container running after a build.
 
 ## Checks
 

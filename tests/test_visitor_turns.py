@@ -109,7 +109,7 @@ def test_control_turns_practice_and_drain():
     c.set_allowed(["mine1"])
     c.give("open a new contact form", practice)
     assert c.visitor_turn and seen[-1] == {"type": "turn", "turn": "visitor", "task": "open a new contact form",
-                                           "viewport": {"width": 1280, "height": 800}, "available": True}
+                                           "viewport": {"width": 1280, "height": 800}}
     assert stub.calls[-1] == ("visitor_mode", (True, ["mine1"]))
     ev, done = c.observe(scr("Contact"))                          # nothing yet
     assert ev == [] and not done
@@ -357,30 +357,6 @@ def test_rpc_turn_button():
     a, z, bad = run(go())
     assert a == {"ok": True, "turn": "visitor"} and z == {"ok": True, "turn": "cedric"} and not bad["ok"]
     assert replies[0].startswith(APP_EVENT + "The visitor handed the turn back. What they did: opened Account.")
-
-
-def test_turns_need_a_live_video():
-    b = RpcBrowser()
-    c = VisitorControl(worker=b)
-    sent = []
-    c.on_change = sent.append
-    assert c.payload()["available"] is True
-    c.set_available(False)
-    assert sent[-1]["available"] is False
-    rpc = VisitorRpc(c, b, reply=lambda t: None)
-    r = json.loads(run(rpc.handle_turn(json.dumps({"turn": "visitor"}))))
-    assert not r["ok"] and r["turn"] == "cedric" and not c.visitor_turn
-    c.set_available(True)
-    assert sent[-1]["available"] is True
-    assert json.loads(run(rpc.handle_turn(json.dumps({"turn": "visitor"}))))["turn"] == "visitor"
-
-
-def test_give_turn_refused_without_the_video(turns):
-    turn, worker, control, visitor = turns
-    control.available = False
-    state = turn("let me try", call("give_turn", task="open Accounts"), say("I'll do it for you."))
-    assert "NOT AVAILABLE" in tool_texts(state)[0] and not control.visitor_turn
-    assert "turn" not in note_of(state)
 
 
 # ----------------------------------------------------- visitor_input in Chrome ----

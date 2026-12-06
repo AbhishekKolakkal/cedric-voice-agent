@@ -133,7 +133,7 @@ def build_graph(llm: BaseChatModel, ctx: ToolContext):
 
     def _turn_note() -> dict | None:
         c = ctx.control
-        if c is None or not (getattr(c, "available", True) or c.visitor_turn):
+        if c is None:
             return None
         return {"turn": c.turn, "task": c.task, "practice": bool(c.practice)}
 
