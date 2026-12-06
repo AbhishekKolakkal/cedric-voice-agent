@@ -20,7 +20,7 @@ The goals set at the start were:
 
 The full architecture in one view. Each area has its own detailed diagram in the sections below.
 
-![Full architecture](docs/diagrams/full-architecture.png)
+![Full architecture](docs/diagrams/full-architecture@1x.png)
 
 
 ---

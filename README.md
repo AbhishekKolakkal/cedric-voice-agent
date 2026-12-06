@@ -7,7 +7,7 @@ The demo is protected by an access code. If you'd like to try it, get in touch a
 
 For the full story of how this project was chosen, planned and built, see **[PROJECT_SUMMARY.md](PROJECT_SUMMARY.md)**.
 
-![Full architecture](docs/diagrams/full-architecture.png)
+![Full architecture](docs/diagrams/full-architecture@1x.png)
 
 ---
 
