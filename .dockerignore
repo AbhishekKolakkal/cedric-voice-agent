@@ -1,0 +1,17 @@
+.venv
+.env
+.env.*
+!.env.production.example
+logs
+raw
+web
+tests
+scripts
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.md
+Dockerfile
+docker-compose.yml
+
+.crendetials

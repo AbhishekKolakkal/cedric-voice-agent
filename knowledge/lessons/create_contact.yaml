@@ -1,0 +1,74 @@
+# Lesson: create a contact. Steps are checked off in code when the matching
+# action succeeds ("done_when"); optional steps are skipped when a later step
+# is done or the user says to skip. "where" is in the words the user sees.
+id: create_contact
+order: 1
+title: Create a contact
+teaches: how to add a new person
+record_type: Contact
+pages: [Contact]                     # opening these lists doesn't leave the lesson
+auto_start_on:                       # in tutorial mode, starting this work starts the lesson
+  - {tool: start_create, record_type: Contact}
+next_lesson: link_account
+steps:
+  - id: open
+    title: Open a new contact
+    do: Open a new, empty contact form.
+    practice: open a new contact form       # "now you try": the visitor does this step
+    where: Contacts in the left menu bar (the item right below Accounts), then the Create Contact button at the top right of the list.
+    why: Every person you deal with is kept in Contacts; the form starts empty.
+    ask: null
+    mistake: Starting from Accounts instead; that creates a company, not a person.
+    done_when:
+      - {tool: start_create, record_type: Contact}
+  - id: name
+    title: Name
+    do: Fill in the first and last name.
+    where: Name, the first row of the Overview panel, with Salutation, First Name and Last Name side by side.
+    why: Last Name is the only required field; without it EspoCRM won't save.
+    ask: What's the person's first and last name?
+    mistake: Putting the whole name into First Name; Last Name stays empty and the save fails with "Last Name is required".
+    done_when:
+      - {tool: fill_field, field: lastName}
+  - id: reach
+    title: Email and phone
+    optional: true
+    do: Add an email address and a phone number.
+    where: Email and Phone, the second row of the Overview panel; the plus button next to each adds another one, and a phone has a type such as Mobile or Office.
+    why: So you and your team can reach the person; EspoCRM also uses the email to warn about duplicates.
+    ask: What's their email or phone number? We can also skip this.
+    mistake: Typing two numbers into one box; each number needs its own line.
+    done_when:
+      - {tool: [fill_field, add_entry, set_entry], field: [emailAddress, phoneNumber]}
+  - id: account
+    title: Accounts
+    optional: true
+    do: Link the company the person works for.
+    where: Accounts, at the top right of the Overview panel, next to the name; type to search, or use the arrow at its right end to open the list of accounts.
+    why: The person then shows up on that company's page, with everyone else who works there.
+    ask: Which company do they work for? We can also skip this.
+    mistake: Typing a company that doesn't exist yet; Accounts only links existing companies, so a new one has to be created first.
+    done_when:
+      - {tool: [fill_field, choose_in_dialog, verify_record], field: accounts}
+  - id: review
+    title: Check the form
+    do: Read the whole form back before saving.
+    where: The whole form; the Save and Cancel buttons are at the top left, above the Overview panel.
+    why: A last look catches typos in names and emails before they are stored.
+    ask: Shall I save it?
+    mistake: Saving without checking; fixing it later means editing the saved contact.
+    done_when:
+      - {tool: read_back}
+  - id: save
+    title: Save
+    do: Save the contact and check what was stored.
+    where: Save, the blue button at the top left of the form; afterwards the contact's own page opens.
+    why: Nothing is stored until Save; the page that opens shows exactly what was saved.
+    ask: null
+    mistake: Leaving the page before saving, which loses everything typed; if EspoCRM warns about a similar contact, check before creating a second one.
+    done_when:
+      - {tool: verify_record, record_type: Contact}
+recap: >-
+  To do this yourself: open Contacts in the left menu, click Create Contact,
+  fill in at least the Last Name, add email, phone and account if you have
+  them, check the form, then click Save.

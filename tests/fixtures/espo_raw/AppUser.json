@@ -1,0 +1,35 @@
+{
+  "acl_table": {
+    "Contact": {
+      "create": "yes",
+      "read": "all",
+      "edit": "own",
+      "delete": "no",
+      "stream": "all"
+    },
+    "Account": {
+      "create": "no",
+      "read": "team",
+      "edit": "no",
+      "delete": "no"
+    },
+    "Calendar": true
+  },
+  "dashboard": [
+    {
+      "name": "Homepage",
+      "panels": [
+        {
+          "id": "d1",
+          "type": "Stream",
+          "title": null
+        },
+        {
+          "id": "d2",
+          "type": "Calendar",
+          "title": "My Calendar"
+        }
+      ]
+    }
+  ]
+}

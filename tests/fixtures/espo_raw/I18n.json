@@ -1,0 +1,76 @@
+{
+ "Global": {
+  "scopeNames": {
+   "Contact": "Contact",
+   "User": "User",
+   "Stream": "Stream"
+  },
+  "scopeNamesPlural": {
+   "Contact": "Contacts",
+   "Account": "Accounts",
+   "Calendar": "Calendar",
+   "User": "Users",
+   "Opportunity": "Opportunities"
+  },
+  "fields": {
+   "name": "Name",
+   "firstName": "First Name",
+   "lastName": "Last Name",
+   "salutationName": "Salutation",
+   "addressStreet": "Street",
+   "addressCity": "City",
+   "addressState": "State",
+   "addressCountry": "Country",
+   "addressPostalCode": "Postal Code",
+   "emailAddress": "Email",
+   "assignedUser": "Assigned User",
+   "teams": "Teams"
+  },
+  "options": {
+   "language": {
+    "en_US": "English (US)",
+    "de_DE": "German"
+   }
+  },
+  "dashlets": {
+   "Stream": "Stream",
+   "Calendar": "Calendar"
+  }
+ },
+ "Contact": {
+  "fields": {
+   "emailAddress": "Email Address",
+   "address": "Address",
+   "phoneNumber": "Phone",
+   "accounts": "Accounts"
+  }
+ },
+ "Account": {
+  "fields": {
+   "type": "Type",
+   "contactRole": "Title",
+   "contactIsInactive": "Inactive"
+  },
+  "options": {
+   "industry": {
+    "Banking": "Banking & Finance"
+   }
+  }
+ },
+ "Opportunity": {
+  "options": {
+   "stage": {
+    "prospecting": "Prospecting",
+    "closedWon": "Closed Won"
+   }
+  },
+  "tooltips": {
+   "stage": "How far the deal has progressed."
+  },
+  "fields": {
+   "amount": "Amount",
+   "closeDate": "Close Date",
+   "stage": "Stage"
+  }
+ }
+}

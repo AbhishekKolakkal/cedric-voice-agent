@@ -1,0 +1,74 @@
+id: create_account
+order: 3
+title: Create an account
+teaches: how to add a company
+record_type: Account
+pages: [Account]
+auto_start_on:
+  - {tool: start_create, record_type: Account}
+next_lesson: edit_contact
+steps:
+  - id: open
+    title: Open a new account
+    do: Open a new, empty account form.
+    practice: open a new account form       # "now you try": the visitor does this step
+    where: Accounts in the left menu bar, then the Create Account button at the top right of the list. From a contact, "+ Create" in the Accounts list does the same.
+    why: Accounts hold companies and organisations; people are linked to them.
+    ask: null
+    mistake: Creating a company from the contact's list without noticing it is saved right away, even if the contact is cancelled.
+    done_when:
+      - {tool: [start_create, create_in_dialog], record_type: Account}
+  - id: name
+    title: Name
+    do: Fill in the company name.
+    where: Name, the first field at the top left of the form; it is the only required field.
+    why: The name is how everyone finds the company; EspoCRM won't save without it.
+    ask: What's the company called?
+    mistake: Writing the name differently each time (with or without "GmbH"); EspoCRM then warns about a possible duplicate.
+    done_when:
+      - {tool: fill_field, field: name}
+  - id: reach
+    title: Website, email and phone
+    optional: true
+    do: Add the website, email and phone.
+    where: Website next to Name, then Email and Phone on the second row; the addresses follow below.
+    why: The main ways to reach the company, in one place.
+    ask: Do you have their website, email or phone? We can also skip this.
+    mistake: Putting a person's direct number here; that belongs on the contact.
+    done_when:
+      - {tool: [fill_field, add_entry, set_entry],
+         field: [website, emailAddress, phoneNumber, billingAddressStreet, billingAddressCity,
+                 billingAddressCountry, billingAddressPostalCode, billingAddressState]}
+  - id: kind
+    title: Type and industry
+    optional: true
+    do: Choose the type (such as Customer or Partner) and the industry.
+    where: Type and Industry, in the Details panel below the addresses.
+    why: Lists can then be filtered, for example all customers in one industry.
+    ask: Is it a customer, partner or something else, and which industry? We can also skip this.
+    mistake: Leaving Type empty for every account, so customers and prospects can't be told apart.
+    done_when:
+      - {tool: fill_field, field: [type, industry]}
+  - id: review
+    title: Check the form
+    do: Read the form back before saving.
+    where: The whole form; Save and Cancel are at the top left.
+    why: Company names are hard to fix once others have linked to them.
+    ask: Shall I save it?
+    mistake: Saving a typo in the name.
+    done_when:
+      - {tool: read_back}
+  - id: save
+    title: Save
+    do: Save the account and check what was stored.
+    where: Save, the blue button at the top left of the form.
+    why: Nothing is stored until Save; if EspoCRM warns about a similar account, check it before creating another.
+    ask: null
+    mistake: Creating a second account for a company that already exists.
+    done_when:
+      - {tool: verify_record, record_type: Account}
+      - {tool: verify_record, field: accounts}
+recap: >-
+  To do this yourself: open Accounts in the left menu, click Create Account,
+  fill in at least the Name, add website, phone, type and industry if you
+  know them, check the form, then click Save.

@@ -1,0 +1,11 @@
+# Merged over config.yaml when CEDRIC_ENV=production (set in the Dockerfile).
+browser:
+  channel: null               # Playwright's bundled Chromium (headless shell) inside the image
+  headless: true
+
+voice:
+  allow_save: true            # every save rule still applies (read-back, clear yes, verify)
+  max_sessions: 2             # sessions at once on this server; more visitors wait for LiveKit to dispatch
+  # LiveKit Cloud observability: audio recording off. Transcripts, traces and
+  # logs follow the project's setting (they are only sent if it is enabled).
+  record_audio: false

@@ -1,0 +1,21 @@
+# Cedric voice agent on one Linux server. LiveKit itself is LiveKit Cloud;
+# the worker only connects out, so no ports are published.
+services:
+  agent:
+    build: .
+    image: cedric-agent:latest
+    restart: always
+    env_file: .env.production        # keys; not committed (see .env.production.example)
+    init: true                       # reaps Chrome's child processes
+    shm_size: "1gb"                  # Chrome needs more than Docker's 64 MB /dev/shm
+    mem_limit: 6g
+    volumes:
+      - cedric-logs:/app/logs        # session logs survive restarts and updates
+    # On stop the worker drains: running sessions (at most 10 minutes) finish first.
+    stop_grace_period: 11m
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}
+
+volumes:
+  cedric-logs:

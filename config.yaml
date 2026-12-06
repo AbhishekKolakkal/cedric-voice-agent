@@ -1,0 +1,50 @@
+crm_base_url: https://demo.us.espocrm.com
+
+browser:
+  # Playwright's bundled Chromium isn't available for Ubuntu 20.04, so use the
+  # installed Google Chrome. Set to null to use the bundled browser instead.
+  channel: chrome
+  headless: false             # true on a server; false for local development (visible window)
+  slow_mo_ms: 100
+  timeout_ms: 20000
+  viewport: {width: 1280, height: 800}   # also the size of the "crm-view" video
+
+llm:
+  provider: anthropic        # any init_chat_model provider
+  model: claude-haiku-5-5
+  max_tokens: 4096
+
+agent:
+  recursion_limit: 40        # max graph steps per user turn
+
+stt:
+  provider: assemblyai
+  model: assemblyai-stt-3-7-realtime-agent
+  language: en
+  min_turn_silence_ms: 100    # end of turn after this much silence when the model is confident
+  max_turn_silence_ms: 1000   # ... and at the latest after this much silence
+  # AssemblyAI Voice Focus: isolates the main voice and suppresses background noise
+  # and room echo before transcription. near-field = headset/close mic,
+  # far-field = laptop mic / room. Unset = off.
+  voice_focus: null           # near-field | far-field
+  voice_focus_threshold: null # 0.0-1.0, higher = more aggressive
+
+tts:
+  provider: assemblyai
+  model: assemblyai-tts-1
+  language: en
+
+voice:
+  allow_save: true            # every save rule still applies (read-back, clear yes, verify)
+  max_session_s: 600          # a visitor session ends after 10 minutes
+  max_keyterms: 100
+
+video:
+  enabled: true               # publish the CRM browser as video track "crm-view"
+  fps: 12                     # max frames per second when the page changes
+  keepalive_fps: 2            # repeat rate of the last frame while nothing changes (0 = off)
+  jpeg_quality: 70            # Chrome screencast JPEG quality
+  stats_interval_s: 5         # how often fps/latency are written to the events log
+  track_source: camera        # camera (shown by agent viewers) | screenshare
+  max_bitrate: 2000000        # bits/s for the single full-resolution layer (no simulcast)
+# (voice.max_sessions / voice.record_audio: see config.production.yaml)

@@ -1,0 +1,82 @@
+id: link_account
+order: 2
+title: Link a contact to an account
+teaches: how to connect a person to their company, with their title there
+record_type: Contact
+pages: [Contact]
+auto_start_on:
+  - {tool: open_link_dialog, field: accounts}
+next_lesson: create_account
+steps:
+  - id: contact_form
+    title: A contact form
+    do: Have a contact form open, a new one or one being edited.
+    where: Contacts in the left menu bar, then Create Contact at the top right, or Edit at the top left of a contact's page.
+    why: Links are set on the contact's form, together with its other fields.
+    ask: Shall we start a new contact for this?
+    mistake: Looking for the link on the Accounts list page; it is set on the contact.
+    satisfied_by_form: Contact          # already done if a contact form is open
+    done_when:
+      - {tool: [start_create, start_edit], record_type: Contact}
+  - id: find
+    title: Find the account
+    do: Open the list of accounts and search it.
+    where: The arrow button at the right end of the Accounts field opens "Select · Accounts", with a search box at the top.
+    why: Seeing what already exists avoids creating the same company twice.
+    ask: Which company should I look for?
+    mistake: Creating a new account when the company is already there under a slightly different name.
+    done_when:
+      - {tool: [open_link_dialog, dialog_search], field: accounts}
+      - {tool: fill_field, field: accounts}
+  - id: choose
+    title: Choose it
+    do: Pick the account in the list.
+    practice: pick an account in the Accounts field       # "now you try": the visitor does this step
+    where: A name in the list picks that account; several can be ticked and confirmed with the Select button at the bottom. "+ Create" there makes a new account, which is saved right away.
+    why: The account then appears in the contact's Accounts field.
+    ask: Which one is it?
+    mistake: Ticking the boxes but not pressing Select; then nothing is linked.
+    done_when:
+      - {tool: [fill_field, choose_in_dialog, verify_record], field: accounts}
+  - id: title
+    title: Title there
+    optional: true
+    do: Set the person's title at that account.
+    where: The small Title box that appears on the account's line in the Accounts field.
+    why: It is the person's role at that company, shown on the company's list of contacts.
+    ask: What's their title at that company? We can also skip this.
+    mistake: Writing the job title into the description; it belongs in the Title box on the account's line.
+    done_when:
+      - {tool: set_link_column, field: accounts, column: role}
+  - id: inactive
+    title: Inactive
+    optional: true
+    do: Mark the person inactive at that account if they have left.
+    where: The small arrow at the right of the account's line opens a menu with Inactive.
+    why: The history stays when someone leaves the company, instead of the link disappearing.
+    ask: Do they still work there?
+    mistake: Removing the link when someone leaves; that loses the history.
+    done_when:
+      - {tool: set_link_column, field: accounts, column: isInactive}
+  - id: review
+    title: Check the form
+    do: Read the form back, including each account with its title.
+    where: The whole form; Save and Cancel are at the top left.
+    why: Links and titles are easy to mix up when there are several accounts.
+    ask: Shall I save it?
+    mistake: Saving with the title on the wrong account.
+    done_when:
+      - {tool: read_back}
+  - id: save
+    title: Save
+    do: Save and check the links that were stored.
+    where: Save, the blue button at the top left of the form.
+    why: Links and titles are only stored with the contact.
+    ask: null
+    mistake: Leaving the form unsaved; the links are lost with it.
+    done_when:
+      - {tool: verify_record, record_type: Contact}
+recap: >-
+  To do this yourself: on the contact's form, use the arrow at the end of the
+  Accounts field, search for the company and pick it; then type the title on
+  its line, use the small arrow there for Inactive, and click Save.

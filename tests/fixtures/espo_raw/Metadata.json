@@ -1,0 +1,265 @@
+{
+ "fields": {
+  "personName": {
+   "actualFields": [
+    "salutation",
+    "first",
+    "last",
+    "middle"
+   ],
+   "naming": "prefix",
+   "composite": true
+  },
+  "address": {
+   "actualFields": [
+    "street",
+    "city",
+    "state",
+    "country",
+    "postalCode"
+   ],
+   "composite": true
+  },
+  "currency": {
+   "actualFields": [
+    "currency",
+    ""
+   ]
+  },
+  "link": {
+   "actualFields": [
+    "id"
+   ]
+  }
+ },
+ "entityDefs": {
+  "Contact": {
+   "fields": {
+    "name": {
+     "type": "personName"
+    },
+    "salutationName": {
+     "type": "enum",
+     "options": [
+      "",
+      "Mr.",
+      "Ms."
+     ]
+    },
+    "firstName": {
+     "type": "varchar"
+    },
+    "lastName": {
+     "type": "varchar",
+     "required": true
+    },
+    "middleName": {
+     "type": "varchar"
+    },
+    "emailAddress": {
+     "type": "email"
+    },
+    "address": {
+     "type": "address"
+    },
+    "addressStreet": {
+     "type": "text"
+    },
+    "addressCity": {
+     "type": "varchar"
+    },
+    "addressState": {
+     "type": "varchar"
+    },
+    "addressCountry": {
+     "type": "varchar"
+    },
+    "addressPostalCode": {
+     "type": "varchar"
+    },
+    "createdAt": {
+     "type": "datetime",
+     "readOnly": true
+    },
+    "phoneNumber": {
+     "type": "phone",
+     "typeList": [
+      "Mobile",
+      "Office",
+      "Home"
+     ],
+     "defaultType": "Mobile"
+    },
+    "accounts": {
+     "type": "linkMultiple",
+     "columns": {
+      "role": "contactRole",
+      "isInactive": "contactIsInactive"
+     }
+    },
+    "assignedUser": {
+     "type": "link"
+    },
+    "teams": {
+     "type": "linkMultiple"
+    }
+   },
+   "links": {
+    "accounts": {
+     "type": "hasMany",
+     "entity": "Account",
+     "additionalColumns": {
+      "role": {
+       "type": "varchar",
+       "len": 100
+      },
+      "isInactive": {
+       "type": "bool",
+       "default": false
+      }
+     }
+    },
+    "assignedUser": {
+     "type": "belongsTo",
+     "entity": "User"
+    },
+    "teams": {
+     "type": "hasMany",
+     "entity": "Team"
+    }
+   }
+  },
+  "Account": {
+   "fields": {
+    "name": {
+     "type": "varchar",
+     "required": true
+    },
+    "type": {
+     "type": "enum",
+     "options": [
+      "",
+      "Customer",
+      "Partner"
+     ],
+     "default": ""
+    },
+    "industry": {
+     "type": "enum",
+     "options": [
+      "Banking",
+      "Retail"
+     ],
+     "default": "Retail"
+    }
+   }
+  },
+  "User": {
+   "fields": {
+    "userName": {
+     "type": "varchar",
+     "required": true
+    }
+   }
+  },
+  "Opportunity": {
+   "fields": {
+    "name": {
+     "type": "varchar"
+    },
+    "amount": {
+     "type": "currency",
+     "required": true
+    },
+    "account": {
+     "type": "link"
+    },
+    "industry": {
+     "type": "enum",
+     "optionsReference": "Account.industry"
+    },
+    "stage": {
+     "type": "enum",
+     "options": [
+      "prospecting",
+      "closedWon"
+     ],
+     "default": "prospecting"
+    },
+    "closeDate": {
+     "type": "date",
+     "default": "javascript: return this.dateTime.getToday();"
+    },
+    "parent": {
+     "type": "linkParent",
+     "entityList": [
+      "Account",
+      "Contact"
+     ]
+    },
+    "language": {
+     "type": "enum",
+     "view": "views/fields/language"
+    },
+    "entityType": {
+     "type": "enum",
+     "view": "views/fields/entity-type"
+    }
+   },
+   "links": {
+    "account": {
+     "type": "belongsTo",
+     "entity": "Account"
+    },
+    "parent": {
+     "type": "belongsToParent"
+    }
+   }
+  }
+ },
+ "logicDefs": {
+  "Opportunity": {
+   "fields": {
+    "name": {
+     "required": {
+      "conditionGroup": [
+       {
+        "type": "isEmpty",
+        "attribute": "accountId"
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "clientDefs": {
+  "Opportunity": {
+   "dynamicLogic": {
+    "fields": {
+     "name": {
+      "required": {
+       "conditionGroup": []
+      },
+      "visible": {
+       "conditionGroup": [
+        {
+         "type": "isTrue",
+         "attribute": "x"
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "app": {
+  "language": {
+   "list": [
+    "en_US",
+    "de_DE"
+   ]
+  }
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "cedric-web",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test lib/*.test.ts"
+  },
+  "dependencies": {
+    "@livekit/components-react": "2.9.26",
+    "dotenv": "17.2.3",
+    "livekit-client": "2.26.2",
+    "livekit-server-sdk": "2.20.1",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "personNameFormat": "firstLast",
+  "dateFormat": "DD.MM.YYYY",
+  "timeFormat": "HH:mm",
+  "outboundEmailFromAddress": "not-copied@example.com",
+  "tabList": [
+    {"type": "divider", "text": "CRM", "id": "1"},
+    "Contact",
+    "Account",
+    {"type": "divider", "text": "Activities", "id": "2"},
+    "Calendar",
+    "_delimiter_",
+    {"type": "divider", "text": null, "id": "3"},
+    "Widget",
+    {"type": "group", "text": "Organization", "id": "4",
+     "itemList": ["User", {"type": "divider", "text": null, "id": "5"}, "Stream", "Contact"]},
+    "Opportunity"
+  ]
+}

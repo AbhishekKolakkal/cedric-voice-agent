@@ -1,0 +1,89 @@
+# Spoken names for pages and fields. Lower-case; matching ignores case.
+# Used by the knowledge store's page/field lookups and added to the
+# speech-recognition key terms (within the 100-term limit).
+
+pages:
+  Home: [home, home page, dashboard, start page, main page]
+  Account: [companies, company, organizations, organization, clients, customers]
+  Contact: [people, person, contact persons]
+  Lead: [prospects, prospect, potential customers]
+  Opportunity: [deals, deal, sales opportunities, pipeline]
+  Email: [mails, mail, inbox]
+  Calendar: [schedule, agenda]
+  Meeting: [appointments, appointment]
+  Call: [phone calls, phone call]
+  Task: [to-dos, todos, to-do list]
+  Case: [tickets, ticket, support cases]
+  KnowledgeBaseArticle: [articles, help articles, faq, knowledge base articles]
+  Document: [files, docs]
+  Product: [items, catalog]
+  Quote: [quotations, offers]
+  SalesOrder: [orders]
+  Campaign: [marketing campaigns]
+  TargetList: [mailing lists]
+  Report: [analytics, charts]
+  ProjectTask: [work items]
+  User: [colleagues, team members]
+
+# Field aliases: "*" applies to every record type that has the field;
+# a record type's own entries win.
+fields:
+  "*":
+    mobile: phoneNumber
+    cell: phoneNumber
+    phone: phoneNumber
+    phone number: phoneNumber
+    telephone: phoneNumber
+    email: emailAddress
+    e-mail: emailAddress
+    email address: emailAddress
+    mail: emailAddress
+    salutation: salutationName
+    prefix: salutationName
+    first name: firstName
+    given name: firstName
+    last name: lastName
+    surname: lastName
+    family name: lastName
+    street: addressStreet
+    street address: addressStreet
+    city: addressCity
+    town: addressCity
+    state: addressState
+    county: addressState
+    province: addressState
+    zip: addressPostalCode
+    zip code: addressPostalCode
+    postcode: addressPostalCode
+    postal code: addressPostalCode
+    country: addressCountry
+    date of birth: birthday
+    birth date: birthday
+    dob: birthday
+    notes: description
+    note: description
+    comments: description
+  Contact:
+    company: accounts
+    companies: accounts
+    account: accounts
+    organization: accounts
+  Opportunity:
+    value: amount
+    deal size: amount
+    worth: amount
+    status: stage
+    phase: stage
+    close date: closeDate
+    closing date: closeDate
+    expected close: closeDate
+    company: account
+    chance: probability
+  Lead:
+    company: accountName
+    company name: accountName
+    job title: title
+  Account:
+    company name: name
+    web site: website
+    url: website

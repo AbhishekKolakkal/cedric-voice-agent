@@ -1,0 +1,46 @@
+# --- secrets: never commit ----------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+.crendetials
+.vercel/
+web/.env.local
+
+# --- logs, transcripts, captured data -------------------------------------------
+logs/
+server-logs/
+raw/
+*.log
+*.jsonl
+
+# --- test screenshots / recordings -----------------------------------------------
+*.png
+*.jpg
+*.jpeg
+*.webm
+*.mp4
+*.wav
+*.ogg
+*.har
+*.trace.zip
+test-results/
+playwright-report/
+
+# --- environments and build output -------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+web/.next/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# --- editors / OS ----------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/

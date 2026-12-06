@@ -1,0 +1,27 @@
+# What Cedric may do himself ("can_do") versus only explain how to do
+# ("can_explain"), per page and action. Enforced in code by the agent tools.
+#
+# actions:
+#   open     open the page in the browser
+#   explain  describe the page, its fields and how to use it
+#   create   open a new create form (and save it after confirmation)
+#   fill     fill / clear fields on that page's form
+#   edit     change an existing record
+#   delete   delete a record (Cedric has no delete ability at all)
+
+default: can_explain
+
+actions: [open, explain, create, fill, edit, delete]
+
+pages:
+  "*":
+    open: can_do
+    explain: can_do
+  Contact:
+    create: can_do
+    fill: can_do
+    edit: can_do          # only contacts created in this session (enforced by start_edit)
+  Account:
+    create: can_do        # on the Accounts page, or "+ Create" in a contact's Accounts dialog
+    fill: can_do
+    edit: can_do          # only accounts created in this session (enforced by start_edit)

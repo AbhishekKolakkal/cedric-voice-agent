@@ -1,0 +1,60 @@
+id: edit_contact
+order: 4
+title: Edit a contact
+teaches: how to change a contact that already exists
+record_type: Contact
+pages: [Contact]
+needs_session_record: Contact        # in this demo only contacts created in this session can be edited
+auto_start_on:
+  - {tool: start_edit, record_type: Contact}
+next_lesson: null
+steps:
+  - id: find
+    title: Open the contact
+    do: Open the contact's own page.
+    where: Contacts in the left menu bar, then the contact's name in the list.
+    why: Changes are made on the contact's page, not in the list.
+    ask: Which contact should we change?
+    mistake: Creating a new contact instead of changing the existing one, which leaves two copies.
+    done_when:
+      - {tool: start_edit, record_type: Contact}
+  - id: edit
+    title: Edit
+    do: Switch the page to editing.
+    practice: switch the contact to editing       # "now you try": the visitor does this step
+    where: The Edit button at the top left of the contact's page; the fields become editable in place.
+    why: The page is read-only until Edit is pressed, so nothing changes by accident.
+    ask: null
+    mistake: Expecting changes to be kept without pressing Save afterwards.
+    done_when:
+      - {tool: start_edit, record_type: Contact}
+  - id: change
+    title: Change the fields
+    do: Change what needs changing.
+    where: The same fields as on the create form, in the Overview panel; Assigned User and Teams are on the right.
+    why: Only the fields you change are touched; the rest stays as it was.
+    ask: What should change?
+    mistake: Clearing a field by accident; read it back before saving.
+    done_when:
+      - {tool: [fill_field, clear_field, add_entry, set_entry, set_link_column, choose_in_dialog]}
+  - id: review
+    title: Check the changes
+    do: Read the form back.
+    where: The whole form; Save and Cancel are at the top left.
+    why: Cancel would throw the changes away, Save keeps them; check before choosing.
+    ask: Shall I save the changes?
+    mistake: Pressing Cancel when you meant Save.
+    done_when:
+      - {tool: read_back}
+  - id: save
+    title: Save
+    do: Save and check what was stored.
+    where: Save, the blue button at the top left.
+    why: The changes are only stored after Save.
+    ask: null
+    mistake: Leaving the page while editing; the changes are lost.
+    done_when:
+      - {tool: verify_record, record_type: Contact}
+recap: >-
+  To do this yourself: open the contact from the Contacts list, click Edit at
+  the top left, change the fields, check them, then click Save.
