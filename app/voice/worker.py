@@ -132,7 +132,7 @@ def prewarm(proc: JobProcess) -> None:
 
 
 _VOICE_CFG = load_config().get("voice", {})
-MAX_SESSIONS = int(_VOICE_CFG.get("max_sessions", 0) or 0)   # 0 = no limit (dev)
+MAX_SESSIONS = 1                     # at most one session at a time
 
 
 def session_load(server: AgentServer) -> float:
@@ -150,8 +150,12 @@ def recording_options(job_enable_recording: bool, record_audio: bool) -> bool | 
 
 server = AgentServer(
     setup_fnc=prewarm,                       # Silero VAD loaded once per process, before any job
-    **({"load_fnc": session_load, "load_threshold": 1.0, "num_idle_processes": MAX_SESSIONS}
-       if MAX_SESSIONS else {}),
+    # Start-up (imports + VAD) takes over LiveKit's default 10 s on the server:
+    # processes were killed (exit -10) and respawned in a loop, none ever ready.
+    initialize_process_timeout=60.0,
+    num_idle_processes=1,
+    load_fnc=session_load,
+    load_threshold=1.0,
 )
 
 
