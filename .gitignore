@@ -1,3 +1,6 @@
+# design diagrams are meant to be public
+!docs/diagrams/*.png
+
 # --- secrets: never commit ----------------------------------------------------
 .env
 .env.*
