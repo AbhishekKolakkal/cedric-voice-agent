@@ -32,3 +32,9 @@ def load_config(path: Path | None = None, env: str | None = None) -> dict[str, A
     cfg["crm_base_url"] = cfg["crm_base_url"].rstrip("/")
     cfg.setdefault("browser", {})
     return cfg
+
+
+def video_enabled(config: dict) -> bool:
+    """The CRM video is on unless config video.enabled is false or CEDRIC_VIDEO=off."""
+    return bool((config.get("video") or {}).get("enabled", True)) and \
+        os.environ.get("CEDRIC_VIDEO", "").lower() not in ("0", "off", "false")

@@ -73,7 +73,5 @@ vercel --prod                # build on Vercel and publish to the production dom
 
 - The start screen shows the code field and the Turnstile box if configured.
 - A wrong code says "That access code is not right."
-- With the worker stopped (or both slots busy), starting shows "All guides
-  are busy, please try again in a few minutes." after about 15 seconds.
 - `vercel logs <deployment-url>` shows warnings from `/api/token` (e.g. a
   missing rate-limit store).

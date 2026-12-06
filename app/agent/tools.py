@@ -1040,7 +1040,7 @@ def practice_task(ctx, state: dict) -> tuple[str | None, dict | None]:
 
 def h_give_turn(args, state, ctx):
     control = ctx.control
-    if control is None:
+    if control is None or not getattr(control, "available", True):
         return RULE + "NOT AVAILABLE: the visitor can't use the CRM in this session; you do it.", {}, []
     if control.visitor_turn:
         return RULE + f"It is already the visitor's turn (task: {control.task or 'none'}).", {}, []

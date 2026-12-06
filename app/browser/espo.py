@@ -52,7 +52,7 @@ from app.browser.values import (
     site_date_to_iso,
 )
 from app.browser.visitor import GUARD_JS, MESSAGES as VISITOR_MESSAGES, playwright_key as visitor_key
-from app.config import ROOT, load_config
+from app.config import ROOT, load_config, video_enabled
 from app.knowledge.store import JsonKnowledgeStore, KnowledgeStore
 
 Result = dict[str, Any]
@@ -518,6 +518,14 @@ async (path) => {
 # Session
 # --------------------------------------------------------------------------
 
+def _free_port() -> int:
+    """A free TCP port on 127.0.0.1 for Chromium's DevTools endpoint."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def _safe(fn: Callable[..., Result]) -> Callable[..., Result]:
     """Turn Playwright exceptions into an ok=False result instead of raising.
 
@@ -546,7 +554,12 @@ class EspoBrowser:
         self.headless = bool(bcfg.get("headless", False))
         vp = bcfg.get("viewport") or {}
         self.viewport = {"width": int(vp.get("width", 1280)), "height": int(vp.get("height", 800))}
-        self._cdp = None                 # CDP session while the screencast runs
+        # The CRM video runs in its own process (app/voice/video_process.py) and
+        # reads the page over a localhost-only DevTools port, opened only when
+        # the video is on. While it watches, the browser thread keeps "pumping"
+        # (see BrowserWorker) so page requests and events flow while idle.
+        self.devtools_port: int | None = _free_port() if video_enabled(self.config) else None
+        self._video_viewer = False
         self.slow_mo = int(bcfg.get("slow_mo_ms", 0))
         self.timeout = int(bcfg.get("timeout_ms", 20000))
         self._pw: Playwright | None = None
@@ -575,6 +588,8 @@ class EspoBrowser:
         if self._pw is None:
             self._pw = sync_playwright().start()
         launch: dict[str, Any] = {"headless": self.headless, "slow_mo": self.slow_mo}
+        if self.devtools_port:
+            launch["args"] = [f"--remote-debugging-port={self.devtools_port}", "--remote-debugging-address=127.0.0.1"]
         if self.channel:
             launch["channel"] = self.channel
         self._browser = self._pw.chromium.launch(**launch)
@@ -587,51 +602,30 @@ class EspoBrowser:
         self.page = self._context.new_page()
         return self.page
 
-    # ---- screencast (live video of the page) ------------------------------
+    # ---- the CRM video (watched from another process) ----------------------
 
     @property
     def screencast_active(self) -> bool:
-        return self._cdp is not None
+        """True while the video process watches the page (the worker thread keeps pumping)."""
+        return self._video_viewer
 
-    def start_screencast(self, on_frame: Callable[[str, float], None], quality: int = 70) -> bool:
-        """Stream the page as JPEG frames via Chrome's DevTools screencast.
+    def set_video_viewer(self, on: bool) -> None:
+        self._video_viewer = bool(on)
 
-        on_frame(base64_jpeg, captured_at) is called on the browser thread for
-        every frame Chrome sends; Chrome only sends frames when the page
-        repaints. Events are only delivered while this thread is inside a
-        Playwright call, so the caller must keep pumping (see pump()).
-        """
-        if self.page is None or self.page.is_closed():
-            return False
-        self.stop_screencast()
-        cdp = self.page.context.new_cdp_session(self.page)
-
-        def frame(params: dict) -> None:
-            try:
-                cdp.send("Page.screencastFrameAck", {"sessionId": params["sessionId"]})
-            except PlaywrightError:
-                return
-            # Chrome's own capture time (seconds since epoch) when available
-            on_frame(params["data"], (params.get("metadata") or {}).get("timestamp") or time.time())
-
-        cdp.on("Page.screencastFrame", frame)
-        cdp.send("Page.startScreencast", {"format": "jpeg", "quality": int(quality),
-                                          "maxWidth": self.viewport["width"],
-                                          "maxHeight": self.viewport["height"], "everyNthFrame": 1})
-        self._cdp = cdp
-        return True
-
-    def stop_screencast(self) -> None:
-        cdp, self._cdp = self._cdp, None
-        if cdp is not None:
-            try:
-                cdp.send("Page.stopScreencast")
-                cdp.detach()
-            except PlaywrightError:
-                pass
+    def devtools_endpoint(self) -> dict | None:
+        """{http, target_id} of the session's page for the video process, or None (video off)."""
+        if not self.devtools_port:
+            return None
+        page = self._ensure_started()
+        cdp = page.context.new_cdp_session(page)
+        try:
+            target = cdp.send("Target.getTargetInfo")["targetInfo"]["targetId"]
+        finally:
+            cdp.detach()
+        return {"http": f"http://127.0.0.1:{self.devtools_port}", "target_id": target}
 
     def pump(self, ms: int = 15) -> None:
-        """Let Playwright deliver pending events (screencast frames) for ~ms."""
+        """Let Playwright deliver pending events (route handler, dialogs) for ~ms."""
         if self.page is not None and not self.page.is_closed():
             try:
                 self.page.wait_for_timeout(ms)
@@ -639,7 +633,7 @@ class EspoBrowser:
                 pass
 
     def close(self) -> None:
-        self.stop_screencast()
+        self._video_viewer = False
         for closer in (self._context, self._browser):
             try:
                 if closer:
@@ -1931,12 +1925,12 @@ def close() -> None:
         _session = None
 
 
-def start_screencast(on_frame, quality: int = 70) -> bool:
-    return session().start_screencast(on_frame, quality)
+def devtools_endpoint() -> dict | None:
+    return session().devtools_endpoint()
 
 
-def stop_screencast() -> None:
-    session().stop_screencast()
+def set_video_viewer(on: bool) -> None:
+    session().set_video_viewer(on)
 
 
 def open_link_dialog(record_type: str, field: str) -> Result:

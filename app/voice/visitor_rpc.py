@@ -90,6 +90,8 @@ class VisitorRpc:
             want = None
         if want not in ("visitor", "cedric"):
             return json.dumps({"ok": False, "error": "turn must be visitor or cedric"})
+        if want == "visitor" and not getattr(self.control, "available", True):
+            return json.dumps({"ok": False, "error": "the CRM view is not available", "turn": self.control.turn})
         if want == "visitor" and not self.control.visitor_turn:
             await asyncio.to_thread(self.control.give, None, None)
             self.log("turn", turn="visitor", by="visitor")

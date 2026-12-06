@@ -18,10 +18,11 @@ import logging
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
-from app.config import ROOT, load_config
+from app.config import ROOT, load_config, video_enabled
 
 load_dotenv(ROOT / ".env")
 
@@ -48,7 +49,7 @@ from app.voice.adapter import CedricLLM  # noqa: E402
 from app.voice.echo import EchoGuard, is_backchannel  # noqa: E402
 from app.voice.now import NowTracker  # noqa: E402
 from app.voice.turnlog import TurnLog, clock  # noqa: E402
-from app.voice.video import CrmVideo  # noqa: E402
+from app.voice.video_launcher import VideoLauncher  # noqa: E402
 from app.voice.visitor_rpc import VisitorRpc  # noqa: E402
 from app.agent.control import VisitorControl  # noqa: E402
 from app.voice.providers import build_stt, build_tts  # noqa: E402
@@ -62,7 +63,8 @@ TIME_UP = "We've reached the ten-minute limit for this demo. Thanks for trying i
 VISITOR_GRACE_S = 15             # after the last visitor leaves, wait this long for a reconnect
 NOW_TOPIC = "cedric.now"          # agent -> page: the NOW card (JSON)
 CONTROL_TOPIC = "cedric.control"  # page -> agent: {"action": "pause" | "resume"}
-TURN_TOPIC = "cedric.turn"        # agent -> page: {"type": "turn", "turn", "task", "viewport"}
+TURN_TOPIC = "cedric.turn"        # agent -> page: {"type": "turn", "turn", "task", "viewport", "available"}
+VIDEO_TOPIC = "cedric.video"      # agent -> page: {"type": "video", "state": starting|live|unavailable|off}
 INPUT_RPC = "cedric.input"        # page -> agent RPC: one click / scroll / key on the CRM video
 TURN_RPC = "cedric.turn"          # page -> agent RPC: {"turn": "visitor" | "cedric"} (the turn button)
 
@@ -155,7 +157,9 @@ server = AgentServer(
 )
 
 
-@server.rtc_session()
+# CEDRIC_AGENT_NAME (unset in production): only explicitly dispatched jobs, e.g.
+# for measuring a local container while another worker serves the same project.
+@server.rtc_session(agent_name=os.environ.get("CEDRIC_AGENT_NAME", ""))
 async def entrypoint(ctx: JobContext) -> None:
     config = load_config()
     voice_cfg = config.get("voice", {})
@@ -264,16 +268,17 @@ async def entrypoint(ctx: JobContext) -> None:
         if getattr(ev.metrics, "type", "") == "eou_metrics":
             turns.eou_metrics(ev.metrics.end_of_utterance_delay, ev.metrics.transcription_delay)
 
-    video: CrmVideo | None = None
+    video: dict[str, Any] = {"launcher": None, "task": None}
 
     async def shutdown() -> None:
-        # Each step is bounded: the job process has 10 s to exit before it is
-        # killed, and unpublishing from a room that is already closing can hang.
+        # Each step is bounded: the job process has 10 s to exit before it is killed.
         turns.close()
         t0 = time.time()
-        if video is not None:
+        if video["task"] is not None:
+            video["task"].cancel()
+        if video["launcher"] is not None:
             try:
-                await asyncio.wait_for(video.stop(), 4)
+                await asyncio.wait_for(video["launcher"].stop(), 4)
                 events.write("video_stopped", s=round(time.time() - t0, 2))
             except Exception as exc:          # incl. TimeoutError
                 events.write("video_stop_failed", error=type(exc).__name__, s=round(time.time() - t0, 2))
@@ -295,7 +300,7 @@ async def entrypoint(ctx: JobContext) -> None:
     await session.start(agent=CedricAgent(guard, events), room=ctx.room, record=record)
     guard.agent_text(GREETING)
     events.write("agent_reply_text", text=GREETING)
-    session.say(GREETING)
+    greeting = session.say(GREETING)
     await send_now(now_tracker.payload())
 
     # Pause / resume from the page: stop listening (the page also mutes its mic).
@@ -366,36 +371,34 @@ async def entrypoint(ctx: JobContext) -> None:
         events.write("session_closed", reason=str(getattr(ev, "reason", "")))
         ctx.shutdown("session closed")
 
-    video_cfg = config.get("video", {})
-    video_on = video_cfg.get("enabled", True) and os.environ.get("CEDRIC_VIDEO", "").lower() not in ("0", "off", "false")
-    if video_on:
-        loop = asyncio.get_running_loop()
-        vp = config.get("browser", {}).get("viewport") or {"width": 1280, "height": 800}
-        try:
-            video = CrmVideo(
-                ctx.room, browser, loop, width=int(vp["width"]), height=int(vp["height"]),
-                fps=float(video_cfg.get("fps", 12)), keepalive_fps=float(video_cfg.get("keepalive_fps", 2)),
-                quality=int(video_cfg.get("jpeg_quality", 70)),
-                track_source=str(video_cfg.get("track_source", "camera")),
-                max_bitrate=int(video_cfg.get("max_bitrate", 2_000_000)),
-                stats_interval_s=float(video_cfg.get("stats_interval_s", 5)),
-                # stats come from the publisher thread; write them on the loop
-                on_stats=lambda st: loop.call_soon_threadsafe(lambda: events.write("video_stats", **st)),
-            )
-            started = await video.start()
-            events.write("video_started", track=CrmVideo.TRACK_NAME, screencast=started,
-                         source=video_cfg.get("track_source", "camera"),
-                         width=vp["width"], height=vp["height"], fps=video_cfg.get("fps", 12))
-        except Exception as exc:     # video must never break the voice session
-            log.warning("CRM video not published: %s", exc)
-            events.write("video_failed", error=f"{type(exc).__name__}: {exc}")
-            video = None
+    # The CRM video runs in its own process (app/voice/video_process.py), started
+    # after the greeting has been spoken. This process only launches and watches it.
+    video_on = video_enabled(config)
+    vp = config.get("browser", {}).get("viewport") or {"width": 1280, "height": 800}
+    video_state = {"state": "starting" if video_on else "off"}
 
-    # Taking turns: only with the video (the visitor acts on what they see).
-    if video is not None:
-        vp = config.get("browser", {}).get("viewport") or {"width": 1280, "height": 800}
+    async def send_video_state() -> None:
+        try:
+            await ctx.room.local_participant.send_text(
+                json.dumps({"type": "video", "state": video_state["state"]}), topic=VIDEO_TOPIC)
+        except Exception as exc:
+            log.debug("video state not sent: %s", exc)
+
+    @ctx.room.on("participant_connected")
+    def _video_state_for_new(participant) -> None:
+        if participant.kind != rtc.ParticipantKind.PARTICIPANT_KIND_AGENT:
+            main_loop.create_task(send_video_state())
+
+    await send_video_state()
+
+    # Taking turns: only with the video (the visitor acts on what they see), and
+    # only while it is live.
+    control: VisitorControl | None = None
+    rpc: VisitorRpc | None = None
+    if video_on:
         control = VisitorControl(worker=browser, store=store,
                                  viewport={"width": int(vp["width"]), "height": int(vp["height"])})
+        control.available = False
 
         async def send_turn(payload: dict) -> None:
             try:
@@ -440,7 +443,41 @@ async def entrypoint(ctx: JobContext) -> None:
 
         @ctx.room.on("participant_connected")
         def _turn_for_new(participant) -> None:     # a reconnecting page needs the current turn
-            main_loop.create_task(send_turn(control.payload()))
+            if participant.kind != rtc.ParticipantKind.PARTICIPANT_KIND_AGENT:
+                main_loop.create_task(send_turn(control.payload()))
+
+        async def video_gone() -> None:
+            # The voice session carries on; the visitor can't act on what they can't see.
+            if rpc is not None and control.visitor_turn:
+                await rpc.finish("video_unavailable")
+            control.set_available(False)
+
+        def on_video_state(state: str) -> None:
+            video_state["state"] = state
+            events.write("video_state", state=state)
+            main_loop.create_task(send_video_state())
+            if state == "live":
+                control.set_available(True)
+            elif state == "unavailable":
+                main_loop.create_task(video_gone())
+
+        launcher_host = urlparse(config.get("crm_base_url", "")).hostname
+        video["launcher"] = VideoLauncher(
+            browser, room_name=ctx.room.name, agent_identity=ctx.room.local_participant.identity,
+            lk_url=os.environ.get("LIVEKIT_URL", ""), api_key=os.environ.get("LIVEKIT_API_KEY", ""),
+            api_secret=os.environ.get("LIVEKIT_API_SECRET", ""), video_cfg=config.get("video", {}),
+            viewport=vp, host=launcher_host, on_state=on_video_state,
+            log=lambda kind, **f: events.write(kind, **f),
+            ttl_s=int(voice_cfg.get("max_session_s", 600)) + 300)
+
+        async def start_video_after_greeting() -> None:
+            try:
+                await greeting.wait_for_playout()
+            except Exception:
+                pass                                  # interrupted greeting: start anyway
+            await video["launcher"].start()
+
+        video["task"] = asyncio.create_task(start_video_after_greeting())
 
 
 if __name__ == "__main__":

@@ -5,8 +5,8 @@ and LiveKit run code on other threads. All espo.* calls therefore go through a
 job queue served by one thread, so the browser session is created and used on
 the same thread no matter who calls.
 
-While a screencast runs, the thread "pumps" when it has no job: sync
-Playwright only delivers events (screencast frames) while the thread is inside
+While the CRM video watches the page, the thread "pumps" when it has no job: sync
+Playwright only delivers events (route handler calls, dialogs) while the thread is inside
 a Playwright call, so idle time is spent in short page waits. A job arriving
 meanwhile waits at most one pump interval (~15 ms).
 """

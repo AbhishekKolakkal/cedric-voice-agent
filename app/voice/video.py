@@ -1,14 +1,15 @@
-"""Publish the agent's CRM browser as a LiveKit video track ("crm-view").
+"""The CRM video's frame pipeline (used by app/voice/video_process.py).
 
-    browser thread (Playwright)          publisher thread                       event loop
-    screencast frame (base64 JPEG) --> LatestFrame (1 slot) --> decode, resize, -> capture_frame
-                                       newer frame replaces      RGBA -> I420; new     (VideoSource)
-                                       an untaken one (= drop)   frames at <= fps,
-                                                                 repeats at keepalive
+    DevTools screencast (websocket)      publisher thread                       event loop
+    frame (base64 JPEG) --------------> LatestFrame (1 slot) --> decode, resize, -> capture_frame
+                                        newer frame replaces      RGBA -> I420; new     (VideoSource)
+                                        an untaken one (= drop)   frames at <= fps,
+                                                                  repeats at keepalive
 
 Nothing heavy runs on the event loop: base64/JPEG decoding happens on the
 publisher thread; the loop only receives a ready VideoFrame. If publishing
 falls behind, frames are dropped (the slot keeps only the newest), never queued.
+All of this runs in the video process, never in the agent's process.
 """
 from __future__ import annotations
 
@@ -178,66 +179,3 @@ class VideoPublisher:
             if got_new and wait > 0:
                 self._stop.wait(wait)
             self.tick(allow_repeat=not got_new)
-
-
-class CrmVideo:
-    """Glue for the worker: VideoSource + track + screencast + publisher thread."""
-
-    TRACK_NAME = "crm-view"
-
-    def __init__(self, room: Any, browser: Any, loop: asyncio.AbstractEventLoop, *, width: int, height: int,
-                 fps: float, keepalive_fps: float, quality: int, stats_interval_s: float,
-                 on_stats: Callable[[dict], None], track_source: str = "camera",
-                 max_bitrate: int = 2_000_000):
-        from livekit import rtc
-        self.rtc, self.room, self.browser, self.loop = rtc, room, browser, loop
-        self.width, self.height, self.quality = width, height, quality
-        self.max_bitrate, self.max_framerate = int(max_bitrate), float(fps)
-        # "camera" shows up in agent viewers that only render camera tracks;
-        # the encoder still gets the screen-content hint via is_screencast=True.
-        self.track_source = (rtc.TrackSource.SOURCE_SCREENSHARE if track_source == "screenshare"
-                             else rtc.TrackSource.SOURCE_CAMERA)
-        self.source = rtc.VideoSource(width, height, is_screencast=True)
-        self.track = rtc.LocalVideoTrack.create_video_track(self.TRACK_NAME, self.source)
-        self.slot = LatestFrame()
-        self.publisher = VideoPublisher(self.slot, self._publish_threadsafe, width=width, height=height,
-                                        fps=fps, keepalive_fps=keepalive_fps,
-                                        stats_interval_s=stats_interval_s, on_stats=on_stats,
-                                        make_frame=self._make_frame)
-        self.publication = None
-
-    def _make_frame(self, rgba: bytes) -> Any:
-        """RGBA -> I420 once per new image (publisher thread); repeats reuse it."""
-        rgba_frame = self.rtc.VideoFrame(self.width, self.height, self.rtc.VideoBufferType.RGBA, rgba)
-        return rgba_frame.convert(self.rtc.VideoBufferType.I420)
-
-    def _publish_threadsafe(self, frame: Any, captured_at: float) -> None:
-        def on_loop() -> None:
-            self.source.capture_frame(frame)
-            self.publisher.record_latency(captured_at, time.time())
-
-        self.loop.call_soon_threadsafe(on_loop)
-
-    async def start(self) -> bool:
-        # One full-resolution layer: each room has a single visitor, and the low
-        # simulcast layers (down to 288x180) make CRM text unreadable.
-        opts = self.rtc.TrackPublishOptions(
-            source=self.track_source, simulcast=False,
-            video_encoding=self.rtc.VideoEncoding(max_bitrate=self.max_bitrate, max_framerate=self.max_framerate))
-        self.publication = await self.room.local_participant.publish_track(self.track, opts)
-        ok = await asyncio.to_thread(self.browser.call, "start_screencast", self.slot.put, self.quality)
-        self.publisher.start()
-        return bool(ok)
-
-    async def stop(self) -> None:
-        self.publisher.stop()
-        try:
-            await asyncio.to_thread(self.browser.call, "stop_screencast")
-        except Exception:
-            pass
-        if self.publication is not None and self.room.isconnected():
-            try:
-                # never resolves if the room is already closing
-                await asyncio.wait_for(self.room.local_participant.unpublish_track(self.publication.sid), 2)
-            except Exception:
-                pass

@@ -167,6 +167,7 @@ class VisitorControl:
         self.clock = clock
         self._lock = threading.RLock()
         self.turn = "cedric"
+        self.available = True                    # False while the CRM video isn't live
         self.task: str | None = None
         self.practice: dict | None = None        # {"lesson", "step", "done_when"}
         self.practice_done = False
@@ -187,7 +188,16 @@ class VisitorControl:
         return self.turn == "visitor"
 
     def payload(self) -> dict:
-        return {"type": "turn", "turn": self.turn, "task": self.task, "viewport": self.viewport}
+        return {"type": "turn", "turn": self.turn, "task": self.task, "viewport": self.viewport,
+                "available": self.available}
+
+    def set_available(self, on: bool) -> None:
+        """The video went live (True) or is gone (False). Taking the turn back is the caller's job."""
+        with self._lock:
+            if self.available == on:
+                return
+            self.available = on
+        self._changed()
 
     def set_allowed(self, ids: list[str]) -> None:
         with self._lock:
