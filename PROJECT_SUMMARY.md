@@ -65,7 +65,7 @@ For a demo that anyone can open from a link, **a server browser shown as video**
 - **Every provider is swappable.** Speech to text, text to speech, the language model, the browser layer and the knowledge store each sit behind an adapter chosen in configuration.
 - **Rules that matter are enforced in code**, not only in the prompt: saving, navigation, safety.
 
-![Swappable providers through adapters](docs/diagrams/swappable-providers.png)
+![Swappable providers through adapters](docs/diagrams/Swappable_providers.png)
 
 
 ---
@@ -98,7 +98,7 @@ LangGraph runs the conversation as an explicit flow with shared state (draft val
 
 How the voice framework, speech provider and agent framework fit together:
 
-![How LiveKit, AssemblyAI, LangGraph and LangChain connect](docs/diagrams/how-the-parts-connect.png)
+![How LiveKit, AssemblyAI, LangGraph and LangChain connect](docs/diagrams/How_the_parts_connect.png)
 
 
 ### Text to speech: AssemblyAI
@@ -124,7 +124,7 @@ The agent's knowledge is built **ahead of time** and stored in files, not learne
 
 At startup the agent gets only a short instruction to use its knowledge tools; details are looked up when needed (`list_pages`, `get_page_info`, `get_field_info`). New fields added to the application are picked up by rebuilding the map, not by changing code.
 
-![How the knowledge is built](docs/diagrams/knowledge.png)
+![How the knowledge is built](docs/diagrams/How_the_knowledge_is_built.png)
 
 
 ---
@@ -139,7 +139,7 @@ Transcript → Understand → Route → (Answer | Navigate | Fill or correct | C
                          Shared state: draft values, phase, last field, current page, lesson progress
 ```
 
-![Inside the agent](docs/diagrams/inside-the-agent.png)
+![Inside the agent](docs/diagrams/Inside_the_agent.png)
 
 
 ### Browser tools
@@ -181,7 +181,7 @@ Step lines ("Opening a new contact") come from templates driven by real tool res
 - **During the visitor's turn**, dangerous buttons are blocked in the page and input is rate-limited.
 - **Secrets stay on the server**; the model never sees API keys.
 
-![Safety against prompt injection](docs/diagrams/safety.png)
+![Safety against prompt injection](docs/diagrams/Safety_against_prompt_injection.png)
 
 
 ---
@@ -192,7 +192,7 @@ Step lines ("Opening a new contact") come from templates driven by real tool res
 - Checks flag hallucinations: claims without matching tool results, unknown page or field names, and saved values that differ from what was confirmed.
 - Cost controls: prepaid provider balances without auto-reload, a session time limit, ending sessions shortly after the visitor leaves, a cap on concurrent sessions, and an access code for the public demo.
 
-![Observability and cost control](docs/diagrams/observability.png)
+![Observability and cost control](docs/diagrams/Observability_and_cost_control.png)
 
 
 ---
@@ -250,7 +250,6 @@ LiveKit Cloud (audio, video and messages) ◄──► Agent worker in Docker on
 - The **web page** only serves the interface and issues short-lived tokens; API keys never reach the browser.
 - The **agent** keeps an outgoing connection to LiveKit Cloud and opens no ports.
 
-![How the demo reaches a visitor](docs/diagrams/deployment.png)
 
 - Measured during development: about **1.4 GB of memory per session**, a **1.5 GB Docker image**, and the browser video at about **12 frames per second** while the agent works.
 
